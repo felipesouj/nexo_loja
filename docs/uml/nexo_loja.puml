@@ -1,0 +1,372 @@
+@startuml nexo_loja
+title Nexo Loja — modelo de domínio completo
+left to right direction
+skinparam backgroundColor #F7F9FC
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam packageStyle rectangle
+skinparam class {
+  BorderColor #36566F
+  ArrowColor #36566F
+  FontColor #19364D
+  BackgroundColor #EDF5FB
+  HeaderBackgroundColor #DCEBF6
+}
+skinparam class<<planejada>> {
+  BackgroundColor #F5F5F5
+  HeaderBackgroundColor #E7E7E7
+  BorderColor #777777
+  FontColor #454545
+}
+skinparam class<<abstract>> {
+  FontStyle italic
+}
+skinparam class<<mixin>> {
+  BackgroundColor #F0ECFA
+  HeaderBackgroundColor #E4DDF4
+  BorderColor #66558C
+}
+skinparam interface {
+  BackgroundColor #FFF8E7
+  BorderColor #96752A
+}
+hide empty members
+
+package "domain — implementado" {
+  class EntidadeIdentificavel <<implementada>> {
+    - _id: UUID
+    + id: UUID
+    + __init__(id: UUID | None = None)
+  }
+
+  class AuditavelMixin <<implementada>> <<mixin>> {
+    - _criado_em: datetime
+    - _atualizado_em: datetime
+    - _historico_alteracoes: list[RegistroAuditoria]
+    + criado_em: datetime
+    + atualizado_em: datetime
+    + historico_alteracoes: tuple
+    + registrar_alteracao(campo, antes, depois): None
+  }
+
+  class RegistroAuditoria <<implementada>> {
+    + campo: str
+    + antes: object
+    + depois: object
+    + ocorrido_em: datetime
+  }
+
+  class Loja <<implementada>> {
+    - _nome: str
+    - _endereco: str | None
+    - _telefone: str | None
+    - _email: str | None
+    - _produtos: dict[UUID, Produto]
+    - _usuarios: dict[UUID, Usuario]
+    - _fornecedores: dict[UUID, FornecedorAssociavel]
+    + produtos: tuple[Produto, ...]
+    + usuarios: tuple[Usuario, ...]
+    + fornecedores: tuple[FornecedorAssociavel, ...]
+    + alterar_nome(nome): None
+    + alterar_contato(endereco, telefone, email): None
+    + adicionar_produto(produto): bool
+    + remover_produto(produto_id): bool
+    + adicionar_usuario(usuario): bool
+    + remover_usuario(usuario_id): bool
+    + adicionar_fornecedor(fornecedor): bool
+    + remover_fornecedor(fornecedor_id): bool
+  }
+
+  class Categoria <<implementada>> {
+    - _nome: str
+    - _descricao: str
+    + nome: str
+    + descricao: str
+    + alterar_nome(nome): None
+    + alterar_descricao(descricao): None
+  }
+
+  class Produto <<implementada>> {
+    - _codigo: str
+    - _descricao: str
+    - _preco: Decimal
+    - _categoria: Categoria | None
+    - _estoque_minimo: int
+    + codigo: str
+    + descricao: str
+    + preco: Decimal
+    + categoria: Categoria | None
+    + estoque_minimo: int
+    + alterar_codigo(codigo): None
+    + alterar_descricao(descricao): None
+    + alterar_preco(preco): None
+    + alterar_categoria(categoria): None
+    + alterar_estoque_minimo(quantidade): None
+  }
+
+  abstract class Usuario <<implementada>> <<abstract>> {
+    - _nome: str
+    - _login: str
+    - _senha_hash: str
+    - _ativo: bool
+    + nome: str
+    + login: str
+    + ativo: bool
+    + autenticar(senha): bool
+    + alterar_senha(senha_atual, nova_senha): bool
+    + ativar(): None
+    + desativar(): None
+    {abstract} + pode(permissao): bool
+  }
+
+  class Administrador <<implementada>> {
+    + pode(permissao): bool
+  }
+
+  class Atendente <<implementada>> {
+    + pode(permissao): bool
+  }
+
+  enum Permissao <<implementada>> {
+    CADASTRAR_PRODUTO
+    CADASTRAR_FORNECEDOR
+    GERENCIAR_USUARIOS
+    ALTERAR_PARAMETROS_REPOSICAO
+    REGISTRAR_VENDA
+    CONSULTAR_PRODUTO
+    CONSULTAR_ESTOQUE
+  }
+
+  interface FornecedorAssociavel <<implementada>> {
+    + id: UUID
+  }
+}
+
+package "domain — planejado" #F4F4F4 {
+  class Estoque <<planejada>> {
+    + saldo: int
+    + produto: Produto
+    + loja: Loja
+    - _observadores: list[ObservadorEstoque]
+    + registrar_entrada(quantidade, motivo): MovimentacaoEstoque
+    + registrar_saida(quantidade, motivo): MovimentacaoEstoque
+    + consultar_saldo(): int
+    + registrar_observador(observador): None
+    + remover_observador(observador): bool
+    - publicar(movimentacao): None
+  }
+
+  class MovimentacaoEstoque <<planejada>> {
+    + id: UUID
+    + tipo: TipoMovimentacao
+    + quantidade: int
+    + ocorrido_em: datetime
+    + motivo: str
+    + saldo_resultante: int
+  }
+
+  enum TipoMovimentacao <<planejada>> {
+    ENTRADA
+    SAIDA
+    ESTORNO
+  }
+
+  class Venda <<planejada>> {
+    + id: UUID
+    + estado: EstadoVenda
+    + criada_em: datetime
+    + total: Decimal
+    + adicionar_item(produto, quantidade): ItemVenda
+    + remover_item(item): bool
+    + calcular_total(): Decimal
+    + finalizar(): None
+    + cancelar(): None
+  }
+
+  enum EstadoVenda <<planejada>> {
+    RASCUNHO
+    FINALIZADA
+    CANCELADA
+  }
+
+  class ItemVenda <<planejada>> {
+    + produto: Produto
+    + quantidade: int
+    + preco_unitario: Decimal
+    + subtotal(): Decimal
+  }
+
+  class Cliente <<planejada>> {
+    + id: UUID
+    + nome: str
+    + telefone: str | None
+    + email: str | None
+    + alterar_nome(nome): None
+    + alterar_contato(telefone, email): None
+  }
+
+  class Fornecedor <<planejada>> {
+    + id: UUID
+    + nome: str
+    + contato: str | None
+    + adicionar_produto(produto): None
+    + remover_produto(produto_id): bool
+    + consultar_catalogo(): tuple[Produto, ...]
+  }
+
+  class PedidoReposicao <<planejada>> {
+    + id: UUID
+    + loja: Loja
+    + fornecedor: Fornecedor
+    + estado: EstadoPedido
+    + criado_em: datetime
+    + adicionar_item(produto, quantidade): ItemPedidoReposicao
+    + enviar(): None
+    + registrar_recebimento(item, quantidade): tuple[MovimentacaoEstoque, ...]
+    + cancelar(): None
+  }
+
+  enum EstadoPedido <<planejada>> {
+    RASCUNHO
+    ENVIADO
+    PARCIAL
+    RECEBIDO
+    CANCELADO
+  }
+
+  class ItemPedidoReposicao <<planejada>> {
+    + produto: Produto
+    + quantidade_solicitada: int
+    + quantidade_recebida: int
+    + registrar_recebimento(quantidade): int
+    + quantidade_pendente(): int
+  }
+
+  abstract class PoliticaReposicao <<planejada>> <<abstract>> {
+    {abstract} + calcular_quantidade(produto, estoque, contexto): int
+  }
+
+  class ReposicaoPorEstoqueMinimo <<planejada>> {
+    + calcular_quantidade(produto, estoque, contexto): int
+  }
+
+  class ReposicaoPorConsumoMedio <<planejada>> {
+    + janela_dias: int
+    + cobertura_dias: int
+    + calcular_quantidade(produto, estoque, contexto): int
+  }
+
+  class ContextoReposicao <<planejada>> {
+    + consumo_medio_diario: Decimal | None
+    + dias_cobertura: int | None
+  }
+
+  class ServicoReposicao <<planejada>> {
+    - politica: PoliticaReposicao
+    + sugerir_reposicao(estoques, dados_consumo): tuple
+    + trocar_politica(politica): None
+  }
+
+  class FabricaPoliticaReposicao <<planejada>> {
+    + criar(tipo, configuracao): PoliticaReposicao
+  }
+
+  interface ObservadorEstoque <<planejada>> {
+    + ao_registrar_movimentacao(movimentacao): None
+  }
+
+  class NotificadorEstoque <<planejada>> {
+    + ao_registrar_movimentacao(movimentacao): None
+    + verificar_saldo_baixo(estoque): bool
+  }
+}
+
+' Identidade, auditoria e papéis
+Produto --|> EntidadeIdentificavel
+Produto --|> AuditavelMixin
+Categoria --|> EntidadeIdentificavel
+Loja --|> EntidadeIdentificavel
+Usuario --|> EntidadeIdentificavel
+Estoque --|> EntidadeIdentificavel
+MovimentacaoEstoque --|> EntidadeIdentificavel
+Venda --|> EntidadeIdentificavel
+Cliente --|> EntidadeIdentificavel
+Fornecedor --|> EntidadeIdentificavel
+PedidoReposicao --|> EntidadeIdentificavel
+Administrador --|> Usuario
+Atendente --|> Usuario
+Usuario ..> Permissao : consulta
+Loja ..> FornecedorAssociavel : associa
+Fornecedor ..|> FornecedorAssociavel
+MovimentacaoEstoque ..> TipoMovimentacao : classifica
+Venda ..> EstadoVenda : transição
+PedidoReposicao ..> EstadoPedido : transição
+
+' Catálogo e inventário por estabelecimento
+Loja "0..*" o-- "0..*" Produto : catálogo
+Loja "0..*" o-- "0..*" Fornecedor : parceiros
+Loja "0..*" -- "0..*" Usuario : acesso
+Categoria "0..1" -- "0..*" Produto : classifica
+Produto "1" -- "0..*" Estoque : item
+Loja "1" -- "0..*" Estoque : inventário local
+Estoque "1" *-- "0..*" MovimentacaoEstoque : histórico
+
+' Venda e seus efeitos no inventário
+Venda "1" *-- "0..*" ItemVenda : linhas
+Produto "1" -- "0..*" ItemVenda : referência e preço histórico
+Atendente "1" -- "0..*" Venda : registra
+Cliente "0..1" -- "0..*" Venda : compra identificada
+Loja "1" -- "0..*" Venda : realiza
+Venda ..> Estoque : solicita baixa ou estorno
+
+' Compra, fornecimento e recebimento
+PedidoReposicao "1" *-- "0..*" ItemPedidoReposicao : linhas
+Produto "1" -- "0..*" ItemPedidoReposicao : item solicitado
+Fornecedor "1" -- "0..*" PedidoReposicao : recebe pedido
+Loja "1" -- "0..*" PedidoReposicao : destino
+PedidoReposicao ..> Estoque : recebimento gera entrada
+
+' Estratégia e observação de eventos
+ServicoReposicao "1" --> "1" PoliticaReposicao : delega cálculo
+PoliticaReposicao <|-- ReposicaoPorEstoqueMinimo
+PoliticaReposicao <|-- ReposicaoPorConsumoMedio
+FabricaPoliticaReposicao ..> PoliticaReposicao : cria
+PoliticaReposicao ..> ContextoReposicao : consulta dados de cálculo
+NotificadorEstoque ..|> ObservadorEstoque
+Estoque ..> ObservadorEstoque : publica movimentações
+ObservadorEstoque ..> MovimentacaoEstoque : recebe evento
+
+note right of Produto
+  Produto guarda o parâmetro estoque_minimo.
+  Estoque representa saldo por produto e loja;
+  a política consulta ambos.
+end note
+
+note bottom of Categoria
+  Produto aponta para a categoria. Categoria não duplica
+  a coleção inversa de produtos. A obrigatoriedade de
+  classificar todo produto permanece para validação.
+end note
+
+note bottom of Venda
+  Linhas podem estar vazias enquanto a venda está em rascunho;
+  finalizar exige pelo menos uma linha. Cancelamento após
+  finalização deve registrar movimentos de estorno.
+end note
+
+note bottom of PedidoReposicao
+  O recebimento é idempotente por linha e gera entradas no
+  estoque da loja do pedido. Política de recebimento parcial
+  e estados detalhados ainda precisam ser validados.
+end note
+
+legend left
+  |= Aparência |= Situação |
+  | Fundo azul | <<implementada>> no código Python |
+  | Fundo cinza | <<planejada>> para etapa futura |
+  | Texto itálico | <<abstract>> |
+  | Fundo lilás | <<mixin>> |
+endlegend
+@enduml

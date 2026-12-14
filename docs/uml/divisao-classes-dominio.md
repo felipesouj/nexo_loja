@@ -1,6 +1,6 @@
 # Nexo Loja — diagrama UML e divisão de classes
 
-O diagrama completo está em [diagrama-classes-nexo-loja.svg](./diagrama-classes-nexo-loja.svg). Ele reúne as 22 classes previstas para o domínio, mostra atributos e operações principais, multiplicidades, associações, composição, agregação e as três hierarquias de herança.
+O modelo PlantUML atualizado e fonte de verdade está em [nexo_loja.puml](./nexo_loja.puml). A especificação das 14 classes planejadas está em [modelagem_classes_pendentes.md](../modelagem_classes_pendentes.md). O arquivo [diagrama-classes-nexo-loja.svg](./diagrama-classes-nexo-loja.svg) é uma visualização anterior e não reflete as decisões atualizadas sobre estoque por loja, auditoria, credenciais e contratos; consulte o PlantUML para o modelo vigente.
 
 ## Divisão sugerida das classes de domínio
 
@@ -23,4 +23,8 @@ Registrem no repositório os responsáveis definidos pelo grupo e commits identi
 - ServicoReposicao usa a abstração de política; FabricaPoliticaReposicao cria a política selecionada.
 - MovimentacaoEstoque gera o evento observado por NotificadorEstoque.
 - As multiplicidades que não estavam definidas explicitamente foram inferidas a partir dos fluxos e responsabilidades descritos na proposta.
+
+## Escopo desta implementação
+
+O código Python inicial implementa Loja, Produto, Categoria, Usuario abstrata, Administrador, Atendente, EntidadeIdentificavel e AuditavelMixin, além dos tipos auxiliares de permissão, auditoria e contrato mínimo de fornecedor. As demais classes permanecem como especificação e aparecem com estereótipo `<<planejada>>` no PlantUML.
 
