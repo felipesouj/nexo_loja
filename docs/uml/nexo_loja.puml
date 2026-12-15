@@ -1,5 +1,5 @@
 @startuml nexo_loja
-title Nexo Loja — modelo de domínio completo
+title Nexo Loja — classes e camadas implementadas
 left to right direction
 skinparam backgroundColor #F7F9FC
 skinparam shadowing false
@@ -13,12 +13,6 @@ skinparam class {
   FontColor #19364D
   BackgroundColor #EDF5FB
   HeaderBackgroundColor #DCEBF6
-}
-skinparam class<<planejada>> {
-  BackgroundColor #F5F5F5
-  HeaderBackgroundColor #E7E7E7
-  BorderColor #777777
-  FontColor #454545
 }
 skinparam class<<abstract>> {
   FontStyle italic
@@ -144,22 +138,31 @@ package "domain — implementado" {
   }
 }
 
-package "domain — planejado" #F4F4F4 {
-  class Estoque <<planejada>> {
-    + saldo: int
+package "domain — operações" {
+  class Estoque <<implementada>> {
+    - _saldo: int
+    - _historico: list[MovimentacaoEstoque]
     + produto: Produto
     + loja: Loja
     - _observadores: list[ObservadorEstoque]
+    + saldo: int
+    + historico: tuple[MovimentacaoEstoque, ...]
+    + observadores: tuple[ObservadorEstoque, ...]
+    + validar_saida(quantidade): None
     + registrar_entrada(quantidade, motivo): MovimentacaoEstoque
     + registrar_saida(quantidade, motivo): MovimentacaoEstoque
+    + registrar_estorno(quantidade, motivo): MovimentacaoEstoque
     + consultar_saldo(): int
-    + registrar_observador(observador): None
+    + registrar_observador(observador): bool
     + remover_observador(observador): bool
-    - publicar(movimentacao): None
+    - _aplicar_movimento(tipo, quantidade, motivo): MovimentacaoEstoque
   }
 
-  class MovimentacaoEstoque <<planejada>> {
+  class MovimentacaoEstoque <<implementada>> {
     + id: UUID
+    + estoque_id: UUID
+    + produto_id: UUID
+    + loja_id: UUID
     + tipo: TipoMovimentacao
     + quantidade: int
     + ocorrido_em: datetime
@@ -167,13 +170,13 @@ package "domain — planejado" #F4F4F4 {
     + saldo_resultante: int
   }
 
-  enum TipoMovimentacao <<planejada>> {
+  enum TipoMovimentacao <<implementada>> {
     ENTRADA
     SAIDA
     ESTORNO
   }
 
-  class Venda <<planejada>> {
+  class Venda <<implementada>> {
     + id: UUID
     + estado: EstadoVenda
     + criada_em: datetime
@@ -181,24 +184,24 @@ package "domain — planejado" #F4F4F4 {
     + adicionar_item(produto, quantidade): ItemVenda
     + remover_item(item): bool
     + calcular_total(): Decimal
-    + finalizar(): None
-    + cancelar(): None
+    + finalizar(estoques): tuple[MovimentacaoEstoque, ...]
+    + cancelar(estoques = None): tuple[MovimentacaoEstoque, ...]
   }
 
-  enum EstadoVenda <<planejada>> {
+  enum EstadoVenda <<implementada>> {
     RASCUNHO
     FINALIZADA
     CANCELADA
   }
 
-  class ItemVenda <<planejada>> {
+  class ItemVenda <<implementada>> {
     + produto: Produto
     + quantidade: int
     + preco_unitario: Decimal
     + subtotal(): Decimal
   }
 
-  class Cliente <<planejada>> {
+  class Cliente <<implementada>> {
     + id: UUID
     + nome: str
     + telefone: str | None
@@ -207,16 +210,19 @@ package "domain — planejado" #F4F4F4 {
     + alterar_contato(telefone, email): None
   }
 
-  class Fornecedor <<planejada>> {
+  class Fornecedor <<implementada>> {
+    - _produtos: dict[UUID, Produto]
     + id: UUID
     + nome: str
     + contato: str | None
-    + adicionar_produto(produto): None
+    + catalogo: tuple[Produto, ...]
+    + alterar_dados(nome, contato): None
+    + adicionar_produto(produto): bool
     + remover_produto(produto_id): bool
     + consultar_catalogo(): tuple[Produto, ...]
   }
 
-  class PedidoReposicao <<planejada>> {
+  class PedidoReposicao <<implementada>> {
     + id: UUID
     + loja: Loja
     + fornecedor: Fornecedor
@@ -224,11 +230,11 @@ package "domain — planejado" #F4F4F4 {
     + criado_em: datetime
     + adicionar_item(produto, quantidade): ItemPedidoReposicao
     + enviar(): None
-    + registrar_recebimento(item, quantidade): tuple[MovimentacaoEstoque, ...]
+    + registrar_recebimento(item, quantidade, estoque): tuple[MovimentacaoEstoque, ...]
     + cancelar(): None
   }
 
-  enum EstadoPedido <<planejada>> {
+  enum EstadoPedido <<implementada>> {
     RASCUNHO
     ENVIADO
     PARCIAL
@@ -236,50 +242,106 @@ package "domain — planejado" #F4F4F4 {
     CANCELADO
   }
 
-  class ItemPedidoReposicao <<planejada>> {
+  class ItemPedidoReposicao <<implementada>> {
     + produto: Produto
     + quantidade_solicitada: int
     + quantidade_recebida: int
-    + registrar_recebimento(quantidade): int
+    - _registrar_recebimento(quantidade): int
     + quantidade_pendente(): int
   }
 
-  abstract class PoliticaReposicao <<planejada>> <<abstract>> {
-    {abstract} + calcular_quantidade(produto, estoque, contexto): int
+  abstract class PoliticaReposicao <<implementada>> <<abstract>> {
+    {abstract} + calcular_quantidade(produto, estoque, contexto = None): int
   }
 
-  class ReposicaoPorEstoqueMinimo <<planejada>> {
-    + calcular_quantidade(produto, estoque, contexto): int
+  class ReposicaoPorEstoqueMinimo <<implementada>> {
+    + calcular_quantidade(produto, estoque, contexto = None): int
   }
 
-  class ReposicaoPorConsumoMedio <<planejada>> {
+  class ReposicaoPorConsumoMedio <<implementada>> {
     + janela_dias: int
     + cobertura_dias: int
-    + calcular_quantidade(produto, estoque, contexto): int
+    + calcular_quantidade(produto, estoque, contexto = None): int
   }
 
-  class ContextoReposicao <<planejada>> {
+  class ContextoReposicao <<implementada>> {
     + consumo_medio_diario: Decimal | None
     + dias_cobertura: int | None
   }
 
-  class ServicoReposicao <<planejada>> {
-    - politica: PoliticaReposicao
-    + sugerir_reposicao(estoques, dados_consumo): tuple
+  class ServicoReposicao <<implementada>> {
+    - _politica: PoliticaReposicao
+    + sugerir_reposicao(estoques, dados_consumo = None): tuple
     + trocar_politica(politica): None
   }
 
-  class FabricaPoliticaReposicao <<planejada>> {
-    + criar(tipo, configuracao): PoliticaReposicao
+  class FabricaPoliticaReposicao <<implementada>> {
+    + registrar(tipo, criador): None
+    + criar(tipo, configuracao = None): PoliticaReposicao
   }
 
-  interface ObservadorEstoque <<planejada>> {
-    + ao_registrar_movimentacao(movimentacao): None
+  interface ObservadorEstoque <<implementada>> {
+    + ao_registrar_movimentacao(movimentacao, estoque): None
   }
 
-  class NotificadorEstoque <<planejada>> {
-    + ao_registrar_movimentacao(movimentacao): None
+  class AlertaEstoque <<implementada>> {
+    + loja_id: UUID
+    + produto_id: UUID
+    + saldo: int
+    + estoque_minimo: int
+    + criado_em: datetime
+  }
+
+  class NotificadorEstoque <<implementada>> {
+    - _alertas: list[AlertaEstoque]
+    - _entregar: Callable | None
+    + alertas: tuple[AlertaEstoque, ...]
+    + ao_registrar_movimentacao(movimentacao, estoque): None
     + verificar_saldo_baixo(estoque): bool
+  }
+}
+
+package "application — casos de uso e portas" {
+  interface ProdutoRepositorio <<implementada>> {
+    + salvar(produto): None
+    + obter_por_id(produto_id): Produto | None
+    + listar(): tuple[Produto, ...]
+  }
+
+  class CadastrarProduto <<implementada>> {
+    - _repositorio: ProdutoRepositorio
+    + executar(codigo, descricao, preco, categoria = None, estoque_minimo = 0): Produto
+  }
+
+  class ListarProdutos <<implementada>> {
+    - _repositorio: ProdutoRepositorio
+    + executar(): tuple[Produto, ...]
+  }
+
+  class RegistrarVenda <<implementada>> {
+    + executar(atendente, venda, estoques): tuple[MovimentacaoEstoque, ...]
+  }
+
+  class SugerirReposicao <<implementada>> {
+    - _servico: ServicoReposicao
+    + executar(estoques, dados_consumo = None): tuple
+  }
+}
+
+package "infrastructure — adaptadores" {
+  class SQLiteProdutoRepositorio <<implementada>> {
+    - _conexao: sqlite3.Connection
+    - _fechado: bool
+    + salvar(produto): None
+    + obter_por_id(produto_id): Produto | None
+    + listar(): tuple[Produto, ...]
+    + close(): None
+  }
+}
+
+package "presentation — interface" {
+  class "presentation.cli" as PresentationCLI <<module>> {
+    + main(argv = None): int
   }
 }
 
@@ -290,17 +352,17 @@ Categoria --|> EntidadeIdentificavel
 Loja --|> EntidadeIdentificavel
 Usuario --|> EntidadeIdentificavel
 Estoque --|> EntidadeIdentificavel
-MovimentacaoEstoque --|> EntidadeIdentificavel
 Venda --|> EntidadeIdentificavel
 Cliente --|> EntidadeIdentificavel
 Fornecedor --|> EntidadeIdentificavel
 PedidoReposicao --|> EntidadeIdentificavel
+MovimentacaoEstoque ..> TipoMovimentacao : classifica
+NotificadorEstoque "1" *-- "0..*" AlertaEstoque : registra alertas
 Administrador --|> Usuario
 Atendente --|> Usuario
 Usuario ..> Permissao : consulta
 Loja ..> FornecedorAssociavel : associa
 Fornecedor ..|> FornecedorAssociavel
-MovimentacaoEstoque ..> TipoMovimentacao : classifica
 Venda ..> EstadoVenda : transição
 PedidoReposicao ..> EstadoPedido : transição
 
@@ -312,6 +374,7 @@ Categoria "0..1" -- "0..*" Produto : classifica
 Produto "1" -- "0..*" Estoque : item
 Loja "1" -- "0..*" Estoque : inventário local
 Estoque "1" *-- "0..*" MovimentacaoEstoque : histórico
+Fornecedor "0..*" -- "0..*" Produto : catálogo oferecido
 
 ' Venda e seus efeitos no inventário
 Venda "1" *-- "0..*" ItemVenda : linhas
@@ -329,7 +392,7 @@ Loja "1" -- "0..*" PedidoReposicao : destino
 PedidoReposicao ..> Estoque : recebimento gera entrada
 
 ' Estratégia e observação de eventos
-ServicoReposicao "1" --> "1" PoliticaReposicao : delega cálculo
+ServicoReposicao "0..*" --> "1" PoliticaReposicao : delega cálculo
 PoliticaReposicao <|-- ReposicaoPorEstoqueMinimo
 PoliticaReposicao <|-- ReposicaoPorConsumoMedio
 FabricaPoliticaReposicao ..> PoliticaReposicao : cria
@@ -337,6 +400,25 @@ PoliticaReposicao ..> ContextoReposicao : consulta dados de cálculo
 NotificadorEstoque ..|> ObservadorEstoque
 Estoque ..> ObservadorEstoque : publica movimentações
 ObservadorEstoque ..> MovimentacaoEstoque : recebe evento
+
+' Arquitetura de aplicação, infraestrutura e interface
+CadastrarProduto ..> ProdutoRepositorio
+ListarProdutos ..> ProdutoRepositorio
+ProdutoRepositorio ..> Produto
+CadastrarProduto ..> Produto
+ListarProdutos ..> Produto
+SQLiteProdutoRepositorio ..|> ProdutoRepositorio
+SQLiteProdutoRepositorio ..> Produto
+SQLiteProdutoRepositorio ..> Categoria
+RegistrarVenda ..> Venda
+RegistrarVenda ..> Atendente
+RegistrarVenda ..> Estoque
+RegistrarVenda ..> Permissao
+SugerirReposicao --> ServicoReposicao
+SugerirReposicao ..> ContextoReposicao
+PresentationCLI ..> CadastrarProduto
+PresentationCLI ..> ListarProdutos
+PresentationCLI ..> SQLiteProdutoRepositorio : compõe execução
 
 note right of Produto
   Produto guarda o parâmetro estoque_minimo.
@@ -357,15 +439,19 @@ note bottom of Venda
 end note
 
 note bottom of PedidoReposicao
-  O recebimento é idempotente por linha e gera entradas no
-  estoque da loja do pedido. Política de recebimento parcial
-  e estados detalhados ainda precisam ser validados.
+  Recebimento parcial é permitido e quantidade acima do
+  pedido é rejeitada. O estado muda para PARCIAL ou RECEBIDO.
+  Estoque, movimento e pedido ainda não são persistidos.
+end note
+
+note bottom of ProdutoRepositorio
+  Porta consumida pelos casos de uso. O adaptador SQLite
+  persiste produto e categoria; não persiste os demais fluxos.
 end note
 
 legend left
   |= Aparência |= Situação |
   | Fundo azul | <<implementada>> no código Python |
-  | Fundo cinza | <<planejada>> para etapa futura |
   | Texto itálico | <<abstract>> |
   | Fundo lilás | <<mixin>> |
 endlegend

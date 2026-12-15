@@ -12,12 +12,11 @@ from .identidade import EntidadeIdentificavel
 
 @runtime_checkable
 class FornecedorAssociavel(Protocol):
-    """Contrato mínimo para associar um fornecedor ainda não implementado.
+    """Contrato mínimo para associar fornecedores à loja.
 
-    A próxima implementação de Fornecedor deve expor um UUID ``id``. O
-    protocolo mantém Loja independente da classe futura e permite substituí-la
-    por doubles nos testes sem antecipar campos ou regras que o grupo ainda
-    precisa validar.
+    Fornecedor implementa este contrato estruturalmente por sua propriedade
+    UUID ``id``. Mantê-lo no módulo de Loja evita que Loja dependa do cadastro
+    concreto do parceiro.
     """
 
     @property
@@ -49,8 +48,8 @@ class Loja(EntidadeIdentificavel):
         id: UUID imutável herdado de EntidadeIdentificavel.
 
     Objetos utilizados: Produto, Usuario e o contrato FornecedorAssociavel.
-    Futuras vendas e estoques referenciam dados da loja por casos de uso; a
-    classe não contém regras desses componentes.
+    Vendas e estoques referenciam esta entidade, mas a classe não contém as
+    regras desses componentes.
     """
 
     def __init__(
@@ -314,7 +313,7 @@ class Loja(EntidadeIdentificavel):
         """Associa fornecedor por meio do contrato de identidade UUID.
 
         Args:
-            fornecedor: objeto futuro compatível com FornecedorAssociavel.
+            fornecedor: fornecedor ou objeto compatível com o contrato.
 
         Returns:
             True se a associação foi criada; False se o mesmo objeto já

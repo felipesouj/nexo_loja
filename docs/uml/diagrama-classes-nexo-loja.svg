@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="2200" height="1910" viewBox="0 0 2200 1910" role="img" aria-labelledby="title description">
-<title id="title">Diagrama UML de classes do Nexo Loja</title>
-<desc id="description">Modelo com 22 classes do domínio, hierarquias de usuários e políticas, herança múltipla de Produto, associações, composição e agregação.</desc>
+<title id="title">Visualização anterior do diagrama UML do Nexo Loja</title>
+<desc id="description">Renderização histórica. O modelo atual está em docs/uml/nexo_loja.puml e diferencia classes implementadas.</desc>
 <defs>
 <marker id="generalization" markerWidth="16" markerHeight="14" refX="13" refY="7" orient="auto"><path d="M 1 1 L 13 7 L 1 13 Z" fill="#ffffff" stroke="#41617e" stroke-width="1.5"/></marker>
 <marker id="dependency" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M 1 1 L 10 6 L 1 11" fill="none" stroke="#57748f" stroke-width="1.5"/></marker>
@@ -16,8 +16,8 @@
 </defs>
 <rect class="canvas" width="2200" height="1910"/><rect class="top" width="2200" height="112"/><rect x="0" y="106" width="2200" height="6" fill="#16a3a3"/>
 <text x="58" y="49" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="31" font-weight="700" fill="#fff">NEXO LOJA</text>
-<text x="58" y="83" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="20" fill="#d9e7f2">Diagrama UML de classes · domínio, relações e hierarquias</text>
-<text x="2140" y="52" text-anchor="end" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" fill="#b7c9d9">22 classes · 3 hierarquias · composição e agregação</text>
+<text x="58" y="83" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="20" fill="#d9e7f2">Visualização anterior · consulte docs/uml/nexo_loja.puml para o modelo atual</text>
+<text x="2140" y="52" text-anchor="end" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" fill="#b7c9d9">Renderização histórica · fonte atual: nexo_loja.puml</text>
 <rect class="panel" x="40" y="135" width="500" height="1500" rx="16"/><rect class="panel" x="560" y="135" width="520" height="1500" rx="16"/><rect class="panel" x="1100" y="135" width="520" height="1500" rx="16"/><rect class="panel" x="1640" y="135" width="520" height="1500" rx="16"/>
 <text class="panel-title" x="65" y="171">LOJA E ACESSO</text><text class="panel-title" x="585" y="171">CATÁLOGO E ESTOQUE</text><text class="panel-title" x="1125" y="171">VENDAS</text><text class="panel-title" x="1665" y="171">REPOSIÇÃO</text>
 <g>

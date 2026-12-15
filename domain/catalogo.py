@@ -138,7 +138,7 @@ class Produto(EntidadeIdentificavel, AuditavelMixin):
     Produto possui UUID estável, preço decimal e pode referenciar uma
     Categoria. A categoria é opcional durante o cadastro inicial; a equipe
     deve confirmar se produtos comercializáveis sempre precisarão dela. O
-    estoque disponível e seus movimentos pertencem à futura classe Estoque;
+    estoque disponível e seus movimentos pertencem à classe Estoque;
     ``estoque_minimo`` permanece aqui como parâmetro do produto que a política
     de reposição poderá consultar.
 
@@ -156,8 +156,8 @@ class Produto(EntidadeIdentificavel, AuditavelMixin):
         id: identidade UUID herdada.
         criado_em, atualizado_em, historico_alteracoes: auditoria herdada.
 
-    Objetos utilizados: Categoria. O futuro Estoque será associado ao produto
-    e consultará seu limite, mas não é importado nesta etapa.
+    Objetos utilizados: Categoria. Estoque referencia Produto e consulta seu
+    limite de reposição sem ser importado pelo catálogo.
     """
 
     def __init__(
